@@ -169,7 +169,15 @@ blockquote footer{font-size:.92rem;color:var(--soft)}
       <p class="links"><a class="btn" href="https://churchofgodpreaching.com/index.php?do=p&amp;id_message=7281" rel="noopener">Hear the full message</a> <a class="dl" href="audio/2021-7281-Finish-the-Course.mp3" download>Download clip</a></p>
     </article>
   </div>
-  <p class="more">More of his preaching: <a href="https://churchofgodpreaching.com/" rel="noopener">Church of God Preaching message archive</a>. Clips are excerpts from messages in that archive.</p>
+  <form class="more" action="https://churchofgodpreaching.com/index.php?do=sf" method="post" enctype="multipart/form-data" style="margin:0">
+    <input type="hidden" name="filter_category" value="all">
+    <input type="hidden" name="filter_preacher" value="James Bell">
+    <input type="hidden" name="filter_location" value="all">
+    <input type="hidden" name="filter_year_start" value="earliest">
+    <input type="hidden" name="filter_year_stop" value="latest">
+    <input type="hidden" name="undated" value="all">
+    <p class="more">More of his preaching: <button type="submit" style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">all of Bro. James's messages in the Church of God Preaching archive</button>. Clips are excerpts from his recorded messages.</p>
+  </form>
 </main>
 <script>
 (function(){
