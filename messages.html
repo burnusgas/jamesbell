@@ -36,6 +36,21 @@ audio{width:100%;height:54px;display:block}
 .dl{display:inline-flex;align-items:center;min-height:44px;font-size:.95rem}
 .pending{color:var(--soft);font-style:italic;margin:.2rem 0}
 .empty{color:var(--soft);padding:1.5rem 0}
+.searching{display:flex;flex-direction:column}
+.searching .year{display:contents}
+.searching .yr{display:none}
+.banner{margin:.3rem .2rem 0;font-size:.95rem;color:var(--ink);background:var(--chip);border-radius:8px;padding:.4rem .7rem}
+.snips{margin:.5rem 0 .8rem;display:flex;flex-direction:column;gap:.45rem}
+.snip{display:flex;gap:.7rem;align-items:flex-start;text-align:left;width:100%;font:inherit;font-size:.98rem;line-height:1.45;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .75rem;min-height:48px;cursor:pointer}
+.snip:hover{border-color:var(--accent)}
+.snip.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.snip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.snip .ts{flex:none;color:var(--accent);font-size:.9rem;white-space:nowrap;padding-top:.05rem}
+.snip .tx{flex:1;min-width:0}
+mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
+@media (prefers-color-scheme:dark){mark{background:#7a5b1e;color:#fff6e0}}
+.moreh{margin:0;color:var(--soft);font-size:.9rem}
+.yearjump[hidden]{display:none}
 .note{margin-top:2.2rem;padding-top:1.2rem;border-top:1px solid var(--line);color:var(--soft);font-size:.95rem}
 </style>
 </head>
@@ -44,11 +59,12 @@ audio{width:100%;height:54px;display:block}
   <header>
     <nav class="nav" aria-label="Site"><a href="index.html">Story clips</a> <span aria-hidden="true">&middot;</span> <a href="messages.html" aria-current="page">All messages</a></nav>
     <h1>All Messages</h1>
-    <p class="lede">Every recorded message of Bro. James Bell I could find, newest first &mdash; 118 messages from 1984 to 2026 (one more is listed without audio for now). Press play, or search by title, place or year.</p>
+    <p class="lede">Every recorded message of Bro. James Bell I could find, newest first &mdash; 118 messages from 1984 to 2026 (one more is listed without audio for now). Press play, or search by title, place or year, or for any word or phrase he said (try “homing pigeons” or “Hebrews 12”).</p>
   </header>
   <div class="search" role="search">
-    <input id="q" type="search" placeholder="Search titles, places or years" aria-label="Search messages" autocomplete="off">
+    <input id="q" type="search" placeholder="Search titles, places, years — or what he said" aria-label="Search messages" autocomplete="off" spellcheck="false">
     <p class="status" id="status" aria-live="polite"></p>
+    <p class="banner" id="banner" hidden></p>
   </div>
   <div class="yearjump" aria-label="Jump to a year"><a href="#y2026">2026</a> <a href="#y2024">2024</a> <a href="#y2023">2023</a> <a href="#y2022">2022</a> <a href="#y2021">2021</a> <a href="#y2020">2020</a> <a href="#y2019">2019</a> <a href="#y2018">2018</a> <a href="#y2017">2017</a> <a href="#y2016">2016</a> <a href="#y2015">2015</a> <a href="#y2014">2014</a> <a href="#y2013">2013</a> <a href="#y2012">2012</a> <a href="#y2011">2011</a> <a href="#y2010">2010</a> <a href="#y2009">2009</a> <a href="#y2006">2006</a> <a href="#y2005">2005</a> <a href="#y2000">2000</a> <a href="#y1998">1998</a> <a href="#y1994">1994</a> <a href="#y1992">1992</a> <a href="#y1984">1984</a></div>
   <div id="list">
@@ -844,27 +860,89 @@ audio{width:100%;height:54px;display:block}
 </main>
 <script>
 (function(){
-  var q=document.getElementById('q'),status=document.getElementById('status'),empty=document.getElementById('empty');
+  var q=document.getElementById('q'),status=document.getElementById('status'),empty=document.getElementById('empty'),list=document.getElementById('list');
   var msgs=[].slice.call(document.querySelectorAll('.msg')),years=[].slice.call(document.querySelectorAll('.year')),jumps=[].slice.call(document.querySelectorAll('.yearjump a'));
-  var total=msgs.filter(function(m){return m.querySelector('audio');}).length;
+  var yj=document.querySelector('.yearjump'),banner=document.getElementById('banner');
+  var byId={};msgs.forEach(function(m){byId[m.id.slice(1)]=m;});
   var players=[].slice.call(document.querySelectorAll('audio'));
+  var total=msgs.filter(function(m){return m.querySelector('audio');}).length;
   players.forEach(function(a){a.addEventListener('play',function(){players.forEach(function(o){if(o!==a)o.pause();});});});
-  function run(){
-    var t=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean),shown=0;
-    msgs.forEach(function(m){
-      var h=m.getAttribute('data-q'),ok=t.every(function(w){return h.indexOf(w)>-1;});
-      m.hidden=!ok; if(ok&&m.querySelector('audio'))shown++;
-      if(!ok){var a=m.querySelector('audio');if(a)a.pause();}
-    });
-    years.forEach(function(y,i){
-      var n=y.querySelectorAll('.msg:not([hidden])').length;
-      y.hidden=n===0; y.querySelector('.ycount').textContent='('+n+')';
-      jumps[i].style.display=n?'':'none';
-    });
-    empty.hidden=msgs.some(function(m){return !m.hidden;});
-    status.textContent=t.length?(shown+' of '+total+' messages'):(total+' messages');
+  players.forEach(function(a){a.addEventListener('error',function(){
+    if(a.parentNode.querySelector('.noplay'))return;var n=document.createElement('p');n.className='pending noplay';
+    n.innerHTML='This browser can\u2019t play this audio inside the page. <a href="'+a.getAttribute('src')+'" target="_blank" rel="noopener">Open the audio in a new tab</a>.';
+    a.parentNode.insertBefore(n,a.nextSibling);});});
+  var engine=null,loading=null,failed=false,timer=null;
+  function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+  function ensure(){
+    if(loading)return loading;
+    status.textContent='Loading transcript search\u2026';
+    loading=Promise.all([loadScript('search/minisearch.js'),loadScript('search/search.js'),fetch('search/index.json').then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})]).then(function(a){
+      engine=new JBSearch.Engine(a[2],window.MiniSearch);
+      return engine.build(function(p){if(!engine.ready)status.textContent='Preparing transcript search\u2026 '+Math.round(p*100)+'%';});
+    }).then(function(){engine.ready=true;run();}).catch(function(){failed=true;run();});
+    return loading;
   }
-  q.addEventListener('input',run);run();
+  function fmt(t){t=Math.max(0,Math.round(t));var h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return(h?h+':'+(m<10?'0':''):'')+m+':'+(s<10?'0':'')+s;}
+  function clearSnips(){[].forEach.call(document.querySelectorAll('.snips'),function(n){n.parentNode.removeChild(n);});}
+  function run(){
+    var raw=q.value,qq=raw.toLowerCase().trim(),words=qq.replace(/"/g,' ').split(/\s+/).filter(Boolean);
+    clearSnips();banner.hidden=true;
+    if(!words.length){
+      list.classList.remove('searching');yj.hidden=false;
+      msgs.forEach(function(m){m.hidden=false;m.style.order='';});
+      years.forEach(function(y,i){y.hidden=false;y.querySelector('.ycount').textContent='('+y.querySelectorAll('.msg').length+')';jumps[i].style.display='';});
+      empty.hidden=true;status.textContent=total+' messages';return;
+    }
+    list.classList.add('searching');yj.hidden=true;years.forEach(function(y){y.hidden=false;});
+    var titleSet={};
+    msgs.forEach(function(m){var h=m.getAttribute('data-q');if(words.every(function(w){return h.indexOf(w)>-1;}))titleSet[m.id]=1;});
+    var groups=[],res=null;
+    if(engine&&engine.ready&&raw.replace(/["\s]/g,'').length>=2){res=engine.search(raw);groups=engine.group(res,3);}
+    var order=0,shown=0,nt=0,ns=0,done={};
+    msgs.forEach(function(m){m.hidden=true;m.style.order=0;});
+    msgs.forEach(function(m){if(titleSet[m.id]){m.hidden=false;m.style.order=order++;done[m.id]=1;nt++;}});
+    groups.forEach(function(g){
+      var id='m'+engine.d.ids[g.mi],m=document.getElementById(id);if(!m)return;
+      var first=!done[id];
+      if(first){m.hidden=false;m.style.order=order++;done[id]=1;ns++;}
+      var box=document.createElement('div');box.className='snips';
+      g.snips.forEach(function(s){
+        var c=engine.d.c[s.ci],html=engine.highlight(c[2],res),frac=engine.lastFrac||0;
+        var t=Math.max(0,c[1]+frac*(c[3]||0)-2);
+        var au=m.querySelector('audio'),ext=au&&/traffic\.libsyn\.com/.test(au.getAttribute('src')||'');
+        var b;
+        if(ext){b=document.createElement('a');b.href=au.getAttribute('src')+'#t='+Math.round(t);b.target='_blank';b.rel='noopener';b.className='snip ext';b.setAttribute('aria-label','Open audio at '+fmt(t)+' in a new tab');
+          b.innerHTML='<span class="ts">\u2197 '+fmt(t)+'</span><span class="tx">\u2026'+html+'\u2026</span>';}
+        else{b=document.createElement('button');b.type='button';b.className='snip';b.setAttribute('data-t',t.toFixed(1));b.setAttribute('aria-label','Play from '+fmt(t));
+          b.innerHTML='<span class="ts">\u25B6 '+fmt(t)+'</span><span class="tx">\u2026'+html+'\u2026</span>';}
+        box.appendChild(b);
+      });
+      if(g.total>g.snips.length){var more=document.createElement('p');more.className='moreh';more.textContent=(g.total-g.snips.length)+' more place'+(g.total-g.snips.length>1?'s':'')+' in this message';box.appendChild(more);}
+      m.insertBefore(box,m.querySelector('audio'));
+    });
+    shown=nt+ns;
+    if(res&&res.kind==='ref'){
+      var r=res.ref;banner.hidden=false;
+      banner.textContent=(r.v&&!res.verseHits)?('No message cites '+r.label+' by verse; showing where he mentions '+r.label.split(':')[0]+'.'):('Where he mentions '+r.label+'.');
+    }else if(res&&res.hits.length&&res.fuzzy&&Object.keys(res.fuzzy).length){banner.hidden=false;banner.textContent='Showing close spellings for \u201C'+raw.trim()+'\u201D.';}
+    empty.hidden=shown>0;
+    var s=shown+' of '+total+' messages';
+    if(failed)s+=' (transcript search unavailable)';else if(!(engine&&engine.ready))s+=' \u2014 searching transcripts\u2026';
+    else if(!shown)s='No matches in the titles or in all '+total+' transcripts';
+    status.textContent=s;
+  }
+  function onInput(){ensure();run();clearTimeout(timer);timer=setTimeout(run,160);}
+  q.addEventListener('focus',ensure);q.addEventListener('input',onInput);
+  list.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button.snip');if(!b)return;
+    var art=b.closest('.msg'),a=art.querySelector('audio'),t=parseFloat(b.getAttribute('data-t'))||0;
+    players.forEach(function(o){if(o!==a)o.pause();});
+    [].forEach.call(document.querySelectorAll('.snip.on'),function(n){n.classList.remove('on');});b.classList.add('on');
+    function go(){try{a.currentTime=t;}catch(x){}}
+    if(a.readyState>=1){go();}else{a.preload='auto';a.addEventListener('loadedmetadata',go,{once:true});a.load();}
+    var p=a.play();if(p&&p.catch)p.catch(function(){});
+  });
+  run();
 })();
 </script>
 </body>
