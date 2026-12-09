@@ -909,12 +909,8 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
       g.snips.forEach(function(s){
         var c=engine.d.c[s.ci],html=engine.highlight(c[2],res),frac=engine.lastFrac||0;
         var t=Math.max(0,c[1]+frac*(c[3]||0)-2);
-        var au=m.querySelector('audio'),ext=au&&/traffic\.libsyn\.com/.test(au.getAttribute('src')||'');
-        var b;
-        if(ext){b=document.createElement('a');b.href=au.getAttribute('src')+'#t='+Math.round(t);b.target='_blank';b.rel='noopener';b.className='snip ext';b.setAttribute('aria-label','Open audio at '+fmt(t)+' in a new tab');
-          b.innerHTML='<span class="ts">\u2197 '+fmt(t)+'</span><span class="tx">\u2026'+html+'\u2026</span>';}
-        else{b=document.createElement('button');b.type='button';b.className='snip';b.setAttribute('data-t',t.toFixed(1));b.setAttribute('aria-label','Play from '+fmt(t));
-          b.innerHTML='<span class="ts">\u25B6 '+fmt(t)+'</span><span class="tx">\u2026'+html+'\u2026</span>';}
+        var b=document.createElement('button');b.type='button';b.className='snip';b.setAttribute('data-t',t.toFixed(1));b.setAttribute('aria-label','Play from '+fmt(t));
+        b.innerHTML='<span class="ts">\u25B6 '+fmt(t)+'</span><span class="tx">\u2026'+html+'\u2026</span>';
         box.appendChild(b);
       });
       if(g.total>g.snips.length){var more=document.createElement('p');more.className='moreh';more.textContent=(g.total-g.snips.length)+' more place'+(g.total-g.snips.length>1?'s':'')+' in this message';box.appendChild(more);}
