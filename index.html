@@ -38,12 +38,16 @@ blockquote footer{font-size:.92rem;color:var(--soft)}
 .links{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.2rem;margin:1rem 0 0}
 .btn{display:inline-flex;align-items:center;min-height:48px;padding:.5rem 1.2rem;border-radius:10px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-size:1rem}
 .dl{display:inline-flex;align-items:center;min-height:48px;font-size:.95rem;color:var(--soft)}
+.nav{margin:0 0 1.2rem;font-size:1rem}
+.nav a{display:inline-block;min-height:44px;line-height:44px}
+.nav a[aria-current=page]{color:var(--ink);font-weight:600;text-decoration:none}
 .more{margin-top:2.2rem;padding-top:1.4rem;border-top:1px solid var(--line);color:var(--soft)}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header>
+    <nav class="nav" aria-label="Site"><a href="index.html" aria-current="page">Story clips</a> <span aria-hidden="true">&middot;</span> <a href="messages.html">All messages</a></nav>
     <h1>Remembering Bro. James Bell</h1>
     <p class="lede">Short story clips from the preaching of Bro. James Bell, a Church of God (Evening Light) preacher. Press play and listen.</p>
   </header>
