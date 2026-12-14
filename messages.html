@@ -45,6 +45,9 @@ audio{width:100%;height:54px;display:block}
 .snip:hover{border-color:var(--accent)}
 .snip.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
 .snip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.relh{font-size:1.25rem;font-weight:600;margin:1.4rem 0 .7rem;padding-top:.8rem;border-top:2px solid var(--line)}
+.relh span{display:block;font-size:.9rem;font-weight:400;color:var(--soft)}
+.relh[hidden]{display:none}
 .snip .ts{flex:none;color:var(--accent);font-size:.9rem;white-space:nowrap;padding-top:.05rem}
 .snip .tx{flex:1;min-width:0}
 mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
@@ -59,7 +62,7 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
   <header>
     <nav class="nav" aria-label="Site"><a href="index.html">Story clips</a> <span aria-hidden="true">&middot;</span> <a href="messages.html" aria-current="page">All messages</a></nav>
     <h1>All Messages</h1>
-    <p class="lede">Every recorded message of Bro. James Bell I could find, newest first &mdash; 118 messages from 1984 to 2026 (one more is listed without audio for now). Press play, or search by title, place or year, or for any word or phrase he said (try “homing pigeons” or “Hebrews 12”).</p>
+    <p class="lede">Every recorded message of Bro. James Bell I could find, newest first &mdash; 118 messages from 1984 to 2026 (one more is listed without audio for now). Press play, or search by title, place or year, or for any word or phrase he said (try “homing pigeons” or “Hebrews 12”). It also finds related passages that are close in meaning, like “being faithful when it’s hard”.</p>
   </header>
   <div class="search" role="search">
     <input id="q" type="search" placeholder="Search titles, places, years — or what he said" aria-label="Search messages" autocomplete="off" spellcheck="false">
@@ -872,6 +875,31 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
     n.innerHTML='This browser can\u2019t play this audio inside the page. <a href="'+a.getAttribute('src')+'" target="_blank" rel="noopener">Open the audio in a new tab</a>.';
     a.parentNode.insertBefore(n,a.nextSibling);});});
   var engine=null,loading=null,failed=false,timer=null;
+  var sem=null,semLoading=null,semFailed=false,relh=document.createElement('h2');
+  relh.className='relh';relh.hidden=true;relh.innerHTML='Related passages <span>similar in meaning, not the exact words</span>';list.appendChild(relh);
+  var STOP={};'a an and are as at be been but by can did do does for from had has have he her him his how i if in into is it its just me my no not of on or our so than that the their them then there these they this to too up us was we were what when where which who why will with you your yours about after again all also am any because before being both could each few further here more most much now only other out over own same she should some such through under until very while would'.split(' ').forEach(function(w){STOP[w]=1;});
+  function ensureSem(){
+    if(semLoading)return semLoading;
+    semLoading=loadScript('search/sem.js').then(function(){sem=new JBSem.Sem();return sem.load();}).then(function(){run();}).catch(function(e){semFailed=true;if(window.console)console.warn('smarter search unavailable',e);run();});
+    run();return semLoading;
+  }
+  function semWanted(raw,res){
+    var t=raw.trim();
+    if(t.replace(/\s/g,'').length<3||/"/.test(t)||/\b(19|20)\d\d\b/.test(t))return false;
+    if(res&&res.kind==='ref')return false;
+    return true;
+  }
+  function seamJoin(a,b){var aw=a.split(' '),bw=b.split(' ');for(var L=Math.min(60,aw.length,bw.length);L>0;L--){if(aw.slice(-L).join(' ')===bw.slice(0,L).join(' '))return a+' '+bw.slice(L).join(' ');}return a+' '+b;}
+  function qstems(raw){return raw.toLowerCase().replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(function(w){return w.length>2&&!STOP[w];}).map(function(w){return w.replace(/'s$/,'').replace(/(ies)$/,'y').replace(/(ness|ing|ed|es|s)$/,'');}).filter(function(w){return w.length>2;});}
+  function relSnip(p,raw){
+    var C=engine.d.c,st=qstems(raw),best=p.c0,bn=0;
+    for(var k=p.c0;k<=p.c1;k++){var t=C[k][2].toLowerCase(),n=0;st.forEach(function(w){if(new RegExp('\\b'+w).test(t))n++;});if(n>bn){bn=n;best=k;}}
+    var text=C[best][2];if(best<p.c1)text=seamJoin(text,C[best+1][2]);
+    var w=text.split(' ');if(w.length>48)text=w.slice(0,48).join(' ');
+    var h=text.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});
+    if(st.length)h=h.replace(new RegExp('\\b('+st.join('|')+')[a-z]*','gi'),'<mark>$&</mark>');
+    return {t:Math.max(0,(best===p.c0?p.start:C[best][1])-1),html:h};
+  }
   function loadScript(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
   function ensure(){
     if(loading)return loading;
@@ -898,7 +926,7 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
     msgs.forEach(function(m){var h=m.getAttribute('data-q');if(words.every(function(w){return h.indexOf(w)>-1;}))titleSet[m.id]=1;});
     var groups=[],res=null;
     if(engine&&engine.ready&&raw.replace(/["\s]/g,'').length>=2){res=engine.search(raw);groups=engine.group(res,3);}
-    var order=0,shown=0,nt=0,ns=0,done={};
+    var order=0,shown=0,nt=0,ns=0,nr=0,done={};relh.hidden=true;
     msgs.forEach(function(m){m.hidden=true;m.style.order=0;});
     msgs.forEach(function(m){if(titleSet[m.id]){m.hidden=false;m.style.order=order++;done[m.id]=1;nt++;}});
     groups.forEach(function(g){
@@ -916,16 +944,42 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
       if(g.total>g.snips.length){var more=document.createElement('p');more.className='moreh';more.textContent=(g.total-g.snips.length)+' more place'+(g.total-g.snips.length>1?'s':'')+' in this message';box.appendChild(more);}
       m.insertBefore(box,m.querySelector('audio'));
     });
-    shown=nt+ns;
+    var wantSem=semWanted(raw,res),semNote='';
+    if(wantSem&&!semFailed){
+      if(!(sem&&sem.ready)){semNote=' \u00b7 loading smarter search\u2026';ensureSem();}
+      else if(engine&&engine.ready){
+        var key=raw.toLowerCase().trim(),rr=sem.cache[key];
+        if(!rr){semNote=' \u00b7 finding related passages\u2026';sem.search(raw,80).then(function(){if(q.value.toLowerCase().trim()===key)run();},function(e){semFailed=true;if(window.console)console.warn('smarter search failed',e);run();});}
+        else if(rr.length){
+          var floor=Math.max(0.40,rr[0].score-0.15),per={},firstRel=true;
+          rr.forEach(function(p){
+            if(p.score<floor)return;
+            var id='m'+sem.P.ids[p.mi],m=document.getElementById(id);if(!m||(done[id]&&!per[id]))return;
+            if(!per[id]){if(nr>=10)return;per[id]=[];}
+            if(per[id].length>=2||per[id].some(function(o){return Math.abs(o.start-p.start)<90;}))return;
+            per[id].push(p);
+            if(per[id].length===1){
+              if(firstRel){relh.hidden=false;relh.style.order=order++;firstRel=false;}
+              m.hidden=false;m.style.order=order++;done[id]=1;nr++;
+              var box=document.createElement('div');box.className='snips rel';box.setAttribute('data-id',id);m.insertBefore(box,m.querySelector('audio'));
+            }
+            var bx=m.querySelector('.snips.rel'),sn=relSnip(p,raw),b=document.createElement('button');
+            b.type='button';b.className='snip';b.setAttribute('data-t',sn.t.toFixed(1));b.setAttribute('aria-label','Play related passage from '+fmt(sn.t));
+            b.innerHTML='<span class="ts">\u25B6 '+fmt(sn.t)+'</span><span class="tx">\u2026'+sn.html+'\u2026</span>';bx.appendChild(b);
+          });
+        }
+      }
+    }
+    shown=nt+ns+nr;
     if(res&&res.kind==='ref'){
       var r=res.ref;banner.hidden=false;
       banner.textContent=(r.v&&!res.verseHits)?('No message cites '+r.label+' by verse; showing where he mentions '+r.label.split(':')[0]+'.'):('Where he mentions '+r.label+'.');
     }else if(res&&res.hits.length&&res.fuzzy&&Object.keys(res.fuzzy).length){banner.hidden=false;banner.textContent='Showing close spellings for \u201C'+raw.trim()+'\u201D.';}
     empty.hidden=shown>0;
-    var s=shown+' of '+total+' messages';
+    var s=(nt+ns)+' of '+total+' messages';if(nr)s=(nt+ns?s+' \u00b7 ':'No exact matches \u00b7 ')+nr+' with related passages';
     if(failed)s+=' (transcript search unavailable)';else if(!(engine&&engine.ready))s+=' \u2014 searching transcripts\u2026';
     else if(!shown)s='No matches in the titles or in all '+total+' transcripts';
-    status.textContent=s;
+    status.textContent=s+semNote;
   }
   function onInput(){ensure();run();clearTimeout(timer);timer=setTimeout(run,160);}
   q.addEventListener('focus',ensure);q.addEventListener('input',onInput);
