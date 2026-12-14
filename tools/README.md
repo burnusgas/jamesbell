@@ -22,3 +22,12 @@ Runtime wasm files (only needed when upgrading `@huggingface/transformers`).
 If you change the model, copy its `config.json`, `tokenizer.json`, `tokenizer_config.json`
 and `onnx/model_quantized.onnx` into `search/sem/models/<org>/<name>/` and run
 `SEM_MODEL=<org>/<name> node build_semantic.mjs`.
+
+## Mobile responsiveness (Dec 13)
+
+* `search/sem.js` runs ONNX Runtime in a worker (`wasm.proxy=true`), so loading the model
+  doesn't block typing.
+* `messages.html` starts loading the meaning search only after the word index is built
+  (source: `/Users/codex/jbwork/ts/page.js` → `build_page.py`, which live outside this repo).
+* `search/search.js` builds the word index in batches of 150 chunks (was 2,500), so each
+  batch is a short task and typing stays responsive on a phone.

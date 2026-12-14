@@ -946,7 +946,7 @@ mark{background:#f3d98c;color:#2a2420;border-radius:3px;padding:0 .08em}
     });
     var wantSem=semWanted(raw,res),semNote='';
     if(wantSem&&!semFailed){
-      if(!(sem&&sem.ready)){semNote=' \u00b7 loading smarter search\u2026';ensureSem();}
+      if(!(sem&&sem.ready)){semNote=' \u00b7 loading smarter search\u2026';if(engine&&engine.ready||failed)ensureSem();}
       else if(engine&&engine.ready){
         var key=raw.toLowerCase().trim(),rr=sem.cache[key];
         if(!rr){semNote=' \u00b7 finding related passages\u2026';sem.search(raw,80).then(function(){if(q.value.toLowerCase().trim()===key)run();},function(e){semFailed=true;if(window.console)console.warn('smarter search failed',e);run();});}

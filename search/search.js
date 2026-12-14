@@ -32,7 +32,7 @@ function Engine(data,MiniSearch){
 Engine.prototype.build=function(onProgress){
   var self=this,d=this.d,MS=this.MS;
   this.ms=new MS({fields:['t'],idField:'id',storeFields:[],tokenize:function(s){return words(s)},processTerm:processTerm,searchOptions:{}});
-  var n=d.c.length,i=0,step=2500;
+  var n=d.c.length,i=0,step=150;
   return new Promise(function(res){
     (function next(){
       var end=Math.min(n,i+step),docs=[];

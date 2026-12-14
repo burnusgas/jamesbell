@@ -13,6 +13,7 @@
       var env=T.env;env.allowRemoteModels=false;env.allowLocalModels=true;env.localModelPath=new URL('models/',base).pathname; // a path, not a full URL: with a full URL v4 skips the tokenizer files
       env.useBrowserCache=true;
       env.backends.onnx.wasm.wasmPaths=base+'ort/';env.backends.onnx.wasm.numThreads=1;
+      env.backends.onnx.wasm.proxy=true; // run ONNX Runtime in a worker so typing never stalls
       return meta.then(function(P){return T.pipeline('feature-extraction',P.model,{dtype:P.dtype||'q8',device:'wasm'});});
     });
     this._p=Promise.all([meta,vec,model]).then(function(a){
